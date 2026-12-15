@@ -34,6 +34,11 @@ class Settings:
     rate_limit_per_host: float
     request_timeout: float
     log_level: str
+    # Telegram notifications (notify tool); empty = tool answers not_configured
+    telegram_bot_token: str | None = None
+    telegram_chat_id: str | None = None
+    notify_max_per_hour: int = 3
+    notify_max_per_day: int = 20
 
     @property
     def db_path(self) -> Path:
@@ -70,4 +75,8 @@ def load_settings() -> Settings:
         rate_limit_per_host=float(os.environ.get("RATE_LIMIT_PER_HOST", "1.0")),
         request_timeout=float(os.environ.get("REQUEST_TIMEOUT", "15")),
         log_level=os.environ.get("LOG_LEVEL", "INFO").upper(),
+        telegram_bot_token=os.environ.get("TELEGRAM_BOT_TOKEN", "").strip() or None,
+        telegram_chat_id=os.environ.get("TELEGRAM_CHAT_ID", "").strip() or None,
+        notify_max_per_hour=int(os.environ.get("NOTIFY_MAX_PER_HOUR", "3")),
+        notify_max_per_day=int(os.environ.get("NOTIFY_MAX_PER_DAY", "20")),
     )

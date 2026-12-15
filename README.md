@@ -16,6 +16,7 @@ Single-user, personal research tool. Product requirements live in [PRD.md](PRD.m
 | `msz_search(query, year?, doc_type?, limit?)` | FTS5 full-text search over indexed MsZ documents (page-level hits with snippets) |
 | `msz_document(doc_id, page_from?, page_to?, max_chars?)` | text of one indexed document |
 | `msz_sessions(year?)` | sessions with their documents and `doc_id`s |
+| `notify(text, level?)` | short plain-text Telegram message to the owner (`digest` / `alert`), rate-limited; for scheduled tasks |
 
 ## Run locally
 
@@ -39,6 +40,8 @@ Dockerfile app, port 8000, persistent volume mounted at `/data`. Environment:
 | `DENNIKN_COOKIE` | optional; `Cookie` header value of a logged-in dennikn.sk session |
 | `USER_AGENT_CONTACT` | optional; email/URL appended to the User-Agent |
 | `DISABLE_CRON` | set `1` to skip the nightly indexer |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | optional; enable `notify` (runtime-only secret, never a build variable) |
+| `NOTIFY_MAX_PER_HOUR`, `NOTIFY_MAX_PER_DAY` | optional; `notify` rate limit, default 3 / 20 |
 
 The container runs the nightly indexer (03:10 Europe/Bratislava) via supercronic. First backfill:
 
@@ -51,6 +54,15 @@ docker exec -it <container> python -m zdroje.indexer --all
 Append an entry to `sources.yaml`. WordPress sites with the REST API need only `adapter: wordpress_api`
 and `base_url`; sites with the API disabled use `wordpress_rss`; anything else uses `html_search`
 with CSS selectors for the result list.
+
+## notify
+
+`notify` lets scheduled Claude tasks reach the owner's Telegram while the bot token stays on the server.
+Because any client with the MCP token can call it, and models may read untrusted web pages, it is
+deliberately narrow: the chat id is fixed by the server, messages are plain text with link previews off,
+max 1500 characters, prefixed `[cloud digest]` / `[cloud alert]`, and limited per hour and per day
+(counted in SQLite, so restarts do not reset it). Only metadata is logged; the text and the token never
+are (httpx request lines to the Bot API are filtered out).
 
 ## Conduct
 
